@@ -1,0 +1,14 @@
+flowchart TB
+    subgraph user["User environment"]
+      browser["React SPA<br/>JavaScript"]
+    end
+    subgraph app["OpsVault application boundary"]
+      api["Express REST API<br/>Node.js"]
+      auth["Auth / RBAC middleware"]
+      domain["Domain services<br/>Incidents, Investigation, Services,<br/>Runbooks, Intelligence"]
+      persistence["Mongoose models / repositories"]
+    end
+    db[("MongoDB Atlas")]
+    browser -->|"HTTPS / JSON"| api
+    api --> auth --> domain --> persistence --> db
+    domain -->|"domain errors"| api

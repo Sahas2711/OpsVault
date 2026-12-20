@@ -1,0 +1,14 @@
+# Known Limitations
+- No paging, alerting, chat, notifications or external integrations.
+- No semantic/AI/ML incident similarity; matching is deterministic rule-based and depends on structured data quality.
+- Similarity is weak when incident history is sparse.
+- Resolution gate verifies required fields exist, not whether root-cause reasoning is correct.
+- Service health is manually entered or simulated; no monitoring integration.
+- Single organisation only; no multi-tenancy.
+- No refresh tokens, password reset, email verification or MFA.
+- No attachments, rich-text editor, runbook versioning/approval or deletion/archive workflows.
+- Analytics and post-incident reviews are stretch, not guaranteed.
+- No validated user research or quantitative business-benefit baseline.
+- No performance/availability SLO has been defined.
+- Audit immutability is application-level; privileged database operators can alter data.
+- User deactivation and last-Admin protection remain unresolved; MVP has no deactivation.

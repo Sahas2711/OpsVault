@@ -1,0 +1,17 @@
+# Coding Standards
+- JavaScript (D-04); use ES modules consistently.
+- Use descriptive names and small functions; no domain rules in controllers.
+- One module owns each domain concept.
+- Validate all external input at route boundary; use allow-listed DTOs.
+- Never pass `req.body` or `req.query` directly to Mongoose.
+- Use async/await and centralized async error forwarding.
+- Throw typed domain errors; do not return arbitrary HTTP responses from services.
+- Use explicit projections and DTO mapping; never serialize Mongoose User documents directly.
+- Use UTC timestamps and server-generated audit metadata.
+- Use conditional updates for versioned incident writes.
+- Keep timeline/audit append-only.
+- Avoid console logging; use structured logger with request ID.
+- No secrets in source, logs, screenshots or docs.
+- Tests use deterministic fixtures and isolated database.
+- Commit style: `feat(incidents): enforce resolution gate`.
+- PR description includes requirements, design, tests, risk and screenshots only if UI is relevant; no mockup requirement.

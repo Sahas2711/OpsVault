@@ -1,0 +1,45 @@
+sequenceDiagram
+    autonumber
+    actor U as Engineer
+    participant C as React Client
+    participant A as Express API
+    participant M as Auth/RBAC Middleware
+    participant S as Incident Service
+    participant DB as MongoDB
+
+    rect rgb(235, 245, 255)
+      Note over U,DB: Create incident
+      U->>C: Submit create incident
+      C->>A: POST /api/v1/incidents
+      A->>M: Verify JWT and current role
+      M-->>A: Authenticated Engineer
+      A->>A: Validate request schema
+      A->>S: createIncident(input, actor)
+      S->>DB: Verify service and optional assignee
+      S->>DB: Insert Incident(status=Open, version=1)
+      S->>DB: Append creation event
+      DB-->>S: Persisted records
+      S-->>A: Incident DTO
+      A-->>C: 201 success envelope
+      C-->>U: Show incident details
+    end
+
+    rect rgb(245, 245, 235)
+      Note over U,DB: Optimistic concurrency on update
+      U->>C: Edit incident using version N
+      C->>A: PATCH incident(expectedVersion=N)
+      A->>M: Verify JWT and role
+      M-->>A: Authorized Engineer
+      A->>S: updateIncident(id, N, changes)
+      S->>DB: Conditional update (_id + version=N)
+      alt Version matches
+        DB-->>S: Updated document (version N+1)
+        S->>DB: Append immutable event
+        S-->>A: Updated incident
+        A-->>C: 200 success
+      else Stale version
+        DB-->>S: No matching document
+        S-->>A: VERSION_CONFLICT
+        A-->>C: 409 conflict; incident unchanged
+      end
+    end

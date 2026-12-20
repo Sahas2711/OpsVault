@@ -1,0 +1,55 @@
+erDiagram
+    USER ||--o{ INCIDENT : creates
+    USER o|--o{ INCIDENT : assigned_to
+    SERVICE ||--o{ INCIDENT : owns
+    INCIDENT ||--o{ INCIDENT_EVENT : records
+    USER ||--o{ INCIDENT_EVENT : performs
+    INCIDENT ||--o{ RUNBOOK_LINK : related_to
+    RUNBOOK ||--o{ RUNBOOK_LINK : contains
+    SERVICE ||--o{ RUNBOOK_SERVICE_LINK : linked_to
+    RUNBOOK ||--o{ RUNBOOK_SERVICE_LINK : contains
+    INCIDENT ||--o| POST_INCIDENT_REVIEW : reviewed_by
+    USER {
+      ObjectId _id PK
+      string name
+      string email UK
+      string passwordHash
+      string role
+    }
+    SERVICE {
+      ObjectId _id PK
+      string name UK
+      string environment
+      ObjectId ownerUserId FK
+      string criticality
+      string healthStatus
+    }
+    INCIDENT {
+      ObjectId _id PK
+      string title
+      string severity
+      string status
+      ObjectId serviceId FK
+      ObjectId assigneeId FK
+      int version
+      date createdAt
+      date resolvedAt
+    }
+    INCIDENT_EVENT {
+      ObjectId _id PK
+      ObjectId incidentId FK
+      ObjectId actorId FK
+      string eventType
+      date occurredAt
+    }
+    RUNBOOK {
+      ObjectId _id PK
+      string title
+      string category
+      string instructions
+    }
+    POST_INCIDENT_REVIEW {
+      ObjectId _id PK
+      ObjectId incidentId FK_UK
+      string summary
+    }
