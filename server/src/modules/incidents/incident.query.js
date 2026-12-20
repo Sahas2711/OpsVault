@@ -32,6 +32,12 @@ export function createIncidentQueryService() {
       };
     },
 
+    async listAllForAnalytics() {
+      return Incident.find({})
+        .select('status severity serviceId createdAt resolvedAt confirmedRootCause.category dataOrigin')
+        .lean();
+    },
+
     async findForSimilarity(incidentId) {
       return populateIncident(Incident.findById(incidentId)).lean();
     },
