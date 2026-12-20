@@ -100,7 +100,7 @@ and [docs/ADR/ADR-0002-mern-stack.md](docs/ADR/ADR-0002-mern-stack.md)
 | Application implementation | Not started | No product features exist. `app.js` and `server.js` throw a not-implemented error |
 | Dependency install | Not started | No client or server `package.json` or lock files exist yet |
 | Application tests | Not run | No test suite exists yet |
-| CI run on GitHub | Not yet seen | The workflow is added. Its first result is visible after a push |
+| CI run on GitHub | Passed | PR #1 workflow run completed with both jobs successful (structure check and conditional quality checks) |
 
 This table describes actual progress. Update it as each stage completes.
 
