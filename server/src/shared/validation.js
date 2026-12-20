@@ -20,20 +20,30 @@ export const paramsWithId = (name) => z.object({ [name]: objectIdSchema }).stric
 export function parseWith(schema, input) {
   const result = schema.safeParse(input ?? {});
   if (!result.success) {
-    const details = result.error.issues.map((issue) => ({
-      field: issue.path.length > 0 ? issue.path.join('.') : 'body',
-      message: issue.message,
-    }));
-    throw badRequest(details);
+    throw badRequest(mapZodIssues(result.error));
   }
   return result.data;
 }
 
+/** Convert Zod issues into field-level details, including unknown object keys. */
 export function mapZodIssues(error) {
-  return error.issues.map((issue) => ({
-    field: issue.path.length > 0 ? issue.path.join('.') : 'body',
-    message: issue.message,
-  }));
+  const details = [];
+  for (const issue of error.issues) {
+    if (issue.code === 'unrecognized_keys' && Array.isArray(issue.keys)) {
+      for (const key of issue.keys) {
+        details.push({
+          field: [...issue.path, key].join('.') || key,
+          message: 'Unknown field is not allowed',
+        });
+      }
+      continue;
+    }
+    details.push({
+      field: issue.path.length > 0 ? issue.path.join('.') : 'body',
+      message: issue.message,
+    });
+  }
+  return details;
 }
 
 export const trimmedString = (min, max, label) =>
