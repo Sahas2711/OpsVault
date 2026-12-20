@@ -15,5 +15,19 @@ export function createRunbookQueryService() {
         updatedAt: runbook.updatedAt,
       }));
     },
+
+    async listByIncidentIds(incidentIds) {
+      if (!incidentIds || incidentIds.length === 0) return [];
+      const runbooks = await Runbook.find({ incidentIds: { $in: incidentIds } })
+        .select('title category incidentIds')
+        .sort({ updatedAt: -1, _id: -1 })
+        .lean();
+      return runbooks.map((runbook) => ({
+        id: String(runbook._id),
+        title: runbook.title,
+        category: runbook.category,
+        incidentIds: (runbook.incidentIds ?? []).map((id) => String(id)),
+      }));
+    },
   };
 }
