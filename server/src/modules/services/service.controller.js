@@ -13,8 +13,15 @@ export function createServiceController({ serviceService }) {
     },
 
     async get(req, res) {
-      const service = await serviceService.getService({ serviceId: req.valid.params.serviceId });
-      return sendSuccess(res, { data: { service }, requestId: req.id });
+      const { service, incidents, meta } = await serviceService.getService({
+        serviceId: req.valid.params.serviceId,
+        query: req.valid.query,
+      });
+      return sendSuccess(res, {
+        data: { service, incidents },
+        meta,
+        requestId: req.id,
+      });
     },
 
     async update(req, res) {

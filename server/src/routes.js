@@ -7,9 +7,15 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createUserService } from './modules/users/user.service.js';
 import { createUserController } from './modules/users/user.controller.js';
 import { createUserRouter } from './modules/users/user.routes.js';
+import { createUserLookup } from './modules/users/user.lookup.js';
 import { createServiceService } from './modules/services/service.service.js';
 import { createServiceController } from './modules/services/service.controller.js';
 import { createServiceRouter } from './modules/services/service.routes.js';
+import { createServiceLookup } from './modules/services/service.lookup.js';
+import { createIncidentQueryService } from './modules/incidents/incident.query.js';
+import { createIncidentService } from './modules/incidents/incident.service.js';
+import { createIncidentController } from './modules/incidents/incident.controller.js';
+import { createIncidentRouter } from './modules/incidents/incident.routes.js';
 
 /**
  * Compose the versioned API router from domain modules.
@@ -21,9 +27,14 @@ export function createApiRouter(deps) {
 
   const authenticate = createAuthenticate({ config: deps.config });
 
+  const userLookup = createUserLookup();
+  const serviceLookup = createServiceLookup();
+  const incidentQuery = createIncidentQueryService();
+
   const authService = createAuthService({ config: deps.config });
   const userService = createUserService();
-  const serviceService = createServiceService();
+  const serviceService = createServiceService({ userLookup, incidentQuery });
+  const incidentService = createIncidentService({ serviceLookup, userLookup });
 
   router.use(
     '/auth',
@@ -47,6 +58,15 @@ export function createApiRouter(deps) {
     '/services',
     createServiceRouter({
       controller: createServiceController({ serviceService }),
+      authenticate,
+      authorize,
+    }),
+  );
+
+  router.use(
+    '/incidents',
+    createIncidentRouter({
+      controller: createIncidentController({ incidentService }),
       authenticate,
       authorize,
     }),
