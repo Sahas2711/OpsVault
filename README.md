@@ -91,13 +91,16 @@ and [docs/ADR/ADR-0002-mern-stack.md](docs/ADR/ADR-0002-mern-stack.md)
 
 | Stage | Status | Notes |
 | --- | --- | --- |
-| Repository foundation | In progress | Root files, scaffold, docs structure, GitHub templates, CI |
-| Client/server scaffold | Pending | Directories and READMEs only |
-| Engineering documentation | Pending | Templates, ADRs, and phase index |
-| CI workflow and validation script | Pending | Added in the CI commit |
-| Business and requirements docs | Pending | Not started |
-| Application implementation | Not started | No product features exist |
-| Tests | Not run | No test suite exists yet |
+| Repository foundation | Done | Root files: README, CONTRIBUTING, SECURITY, LICENSE, EditorConfig, git files, `.nvmrc` |
+| Client/server scaffold | Done | Directories, module READMEs, placeholder entry files, `.env.example`, root `package.json` |
+| Engineering documentation | Done | Documentation index, ADR log with two ADRs, templates, phase folders |
+| GitHub templates and CODEOWNERS | Done | PR template, bug report and feature request templates |
+| CI workflow and validation script | Done | `.github/workflows/ci.yml` and `scripts/check-structure.js` |
+| Business and requirements docs | Not started | Listed as `Pending` in `docs/INDEX.md` |
+| Application implementation | Not started | No product features exist. `app.js` and `server.js` throw a not-implemented error |
+| Dependency install | Not started | No client or server `package.json` or lock files exist yet |
+| Application tests | Not run | No test suite exists yet |
+| CI run on GitHub | Not yet seen | The workflow is added. Its first result is visible after a push |
 
 This table describes actual progress. Update it as each stage completes.
 

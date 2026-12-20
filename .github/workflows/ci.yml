@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-structure:
+    name: Repository structure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Validate repository structure
+        run: node scripts/check-structure.js
+
+  quality-checks:
+    name: Lint, test, and build (when configured)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Run checks that are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          has_script() {
+            local dir="$1"
+            local task="$2"
+            node -e "
+              const pkg = require('./' + process.argv[1] + '/package.json');
+              process.exit(pkg.scripts && pkg.scripts[process.argv[2]] ? 0 : 1);
+            " "$dir" "$task"
+          }
+
+          for dir in server client; do
+            if [ ! -f "$dir/package.json" ]; then
+              echo "Skipping $dir: no package.json yet."
+              continue
+            fi
+
+            if [ -f "$dir/package-lock.json" ]; then
+              echo "Installing dependencies in $dir with npm ci."
+              npm --prefix "$dir" ci
+            elif [ -f "$dir/package.json" ] && node -e "
+              const pkg = require('./' + process.argv[1] + '/package.json');
+              process.exit(Object.keys(pkg.dependencies || {}).length + Object.keys(pkg.devDependencies || {}).length > 0 ? 0 : 1);
+            " "$dir"; then
+              echo "Installing dependencies in $dir with npm install."
+              npm --prefix "$dir" install --no-audit --no-fund
+            else
+              echo "No dependencies declared in $dir."
+            fi
+
+            for task in lint test build; do
+              if has_script "$dir" "$task"; then
+                echo "Running 'npm run $task' in $dir."
+                npm --prefix "$dir" run "$task"
+              else
+                echo "Skipping '$task' in $dir: script not defined."
+              fi
+            done
+          done
