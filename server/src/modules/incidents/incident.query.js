@@ -7,6 +7,11 @@ import { toIncidentSummary } from './incident.dto.js';
  */
 export function createIncidentQueryService() {
   return {
+    async exists(incidentId) {
+      const found = await Incident.exists({ _id: incidentId });
+      return Boolean(found);
+    },
+
     async listByService({ serviceId, query = {} }) {
       const { page, limit, skip } = parsePagination(query);
       const filter = { serviceId };
