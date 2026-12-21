@@ -1,0 +1,8 @@
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "functions": {
+    "src/**/*.{js,jsx}": {
+      "runtime": "node20"
+    }
+  }
+}

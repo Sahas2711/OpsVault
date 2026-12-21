@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen } from '@testing-library/react';
-import { renderAt, mockApi, ok } from '../../tests/helpers.jsx';
-import { makeUser, emptySummary, pageOf } from '../../tests/fixtures.js';
+import { renderAt, mockApi, ok } from '../tests/helpers.jsx';
+import { makeUser, emptySummary, pageOf } from '../tests/fixtures.js';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -29,7 +29,7 @@ describe('Protected routing and role-aware navigation', () => {
     expect(screen.getByTestId('user-role')).toHaveTextContent('Viewer');
     expect(screen.queryByRole('link', { name: 'New incident' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
-    expect(screen.getByText('No incidents recorded yet')).toBeInTheDocument();
+    expect(await screen.findByText('No incidents recorded yet')).toBeInTheDocument();
   });
 
   it('shows the Users link and create actions to an Admin', async () => {
