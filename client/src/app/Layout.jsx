@@ -7,6 +7,7 @@ const NAV_LINKS = [
   { to: '/services', label: 'Services' },
   { to: '/runbooks', label: 'Runbooks' },
   { to: '/analytics', label: 'Analytics' },
+  { to: '/api-docs', label: 'API Docs' },
 ];
 
 export default function Layout() {
