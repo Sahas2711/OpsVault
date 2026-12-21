@@ -76,7 +76,7 @@ export async function commitIncidentChange({ incidentId, baseVersion, setFields,
     try {
       await session.withTransaction(async () => {
         const updated = await Incident.findOneAndUpdate(filter, update, {
-          new: true,
+          returnDocument: 'after',
           runValidators: true,
           session,
         });
@@ -94,7 +94,7 @@ export async function commitIncidentChange({ incidentId, baseVersion, setFields,
   }
 
   const updated = await Incident.findOneAndUpdate(filter, update, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
   if (!updated) {

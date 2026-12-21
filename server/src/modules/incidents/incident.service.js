@@ -17,7 +17,7 @@ import {
 
 const SORTABLE_FIELDS = ['createdAt', 'updatedAt', 'severity', 'status', 'resolvedAt'];
 
-export function createIncidentService({ serviceLookup, userLookup }) {
+export function createIncidentService({ serviceLookup, userLookup, runbookQuery }) {
   async function assertServiceExists(serviceId) {
     if (!(await serviceLookup.exists(serviceId))) {
       throw badRequest([{ field: 'serviceId', message: 'Service does not exist' }]);
@@ -108,11 +108,12 @@ export function createIncidentService({ serviceLookup, userLookup }) {
         IncidentEvent.countDocuments({ incidentId }),
       ]);
 
+      const runbooks = runbookQuery ? await runbookQuery.listForIncident(incidentId) : [];
       return {
         incident: toIncidentDetail(incident),
         events: events.map(toEventDto),
         eventsMeta: buildPageMeta({ total, page, limit }),
-        runbooks: [],
+        runbooks,
       };
     },
 

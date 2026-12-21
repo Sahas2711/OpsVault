@@ -16,6 +16,13 @@ import { createIncidentQueryService } from './modules/incidents/incident.query.j
 import { createIncidentService } from './modules/incidents/incident.service.js';
 import { createIncidentController } from './modules/incidents/incident.controller.js';
 import { createIncidentRouter } from './modules/incidents/incident.routes.js';
+import { createInvestigationService } from './modules/investigation/investigation.service.js';
+import { createInvestigationController } from './modules/investigation/investigation.controller.js';
+import { createInvestigationRouter } from './modules/investigation/investigation.routes.js';
+import { createRunbookQueryService } from './modules/runbooks/runbook.query.js';
+import { createRunbookService } from './modules/runbooks/runbook.service.js';
+import { createRunbookController } from './modules/runbooks/runbook.controller.js';
+import { createRunbookRouter } from './modules/runbooks/runbook.routes.js';
 
 /**
  * Compose the versioned API router from domain modules.
@@ -30,11 +37,14 @@ export function createApiRouter(deps) {
   const userLookup = createUserLookup();
   const serviceLookup = createServiceLookup();
   const incidentQuery = createIncidentQueryService();
+  const runbookQuery = createRunbookQueryService();
 
   const authService = createAuthService({ config: deps.config });
   const userService = createUserService();
   const serviceService = createServiceService({ userLookup, incidentQuery });
-  const incidentService = createIncidentService({ serviceLookup, userLookup });
+  const incidentService = createIncidentService({ serviceLookup, userLookup, runbookQuery });
+  const investigationService = createInvestigationService({ userLookup });
+  const runbookService = createRunbookService({ serviceLookup, incidentQuery });
 
   router.use(
     '/auth',
@@ -67,6 +77,24 @@ export function createApiRouter(deps) {
     '/incidents',
     createIncidentRouter({
       controller: createIncidentController({ incidentService }),
+      authenticate,
+      authorize,
+    }),
+  );
+
+  router.use(
+    '/incidents',
+    createInvestigationRouter({
+      controller: createInvestigationController({ investigationService }),
+      authenticate,
+      authorize,
+    }),
+  );
+
+  router.use(
+    '/runbooks',
+    createRunbookRouter({
+      controller: createRunbookController({ runbookService }),
       authenticate,
       authorize,
     }),
