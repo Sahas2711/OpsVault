@@ -1,6 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../app/AuthContext.jsx';
 
 export default function LandingPage() {
+  const { user, status } = useAuth();
+  if (status === 'authenticated' && user) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: '#f8fafc' }}>
       <div style={{ maxWidth: '800px', textAlign: 'center' }}>

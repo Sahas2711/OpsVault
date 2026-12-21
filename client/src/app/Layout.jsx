@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 
 const NAV_LINKS = [
-  { to: '/', label: 'Dashboard', end: true },
+  { to: '/dashboard', label: 'Dashboard', end: true },
   { to: '/incidents', label: 'Incidents' },
   { to: '/services', label: 'Services' },
   { to: '/runbooks', label: 'Runbooks' },
@@ -72,6 +72,13 @@ export default function Layout() {
         <p>
           OpsVault: incident intelligence and engineering knowledge platform. Seeded records labelled
           SIMULATED are fictional demonstration data.
+        </p>
+        <p>
+          <NavLink to="/privacy">Privacy Policy</NavLink>
+          {' · '}
+          <NavLink to="/terms">Terms of Service</NavLink>
+          {' · '}
+          <NavLink to="/api-docs">API Docs</NavLink>
         </p>
       </footer>
     </div>

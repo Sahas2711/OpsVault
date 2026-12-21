@@ -3,6 +3,7 @@ import { AuthProvider } from './AuthContext.jsx';
 import { RequireAuth, RequireRole } from './RequireAuth.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import Layout from './Layout.jsx';
+import PublicLayout from './PublicLayout.jsx';
 import LoginPage from '../features/auth/LoginPage.jsx';
 import RegisterPage from '../features/auth/RegisterPage.jsx';
 import DashboardPage from '../features/dashboard/DashboardPage.jsx';
@@ -19,6 +20,8 @@ import AnalyticsPage from '../features/analytics/AnalyticsPage.jsx';
 import UsersPage from '../features/users/UsersPage.jsx';
 import ApiDocsPage from '../pages/ApiDocsPage.jsx';
 import LandingPage from '../pages/LandingPage.jsx';
+import PrivacyPolicyPage from '../pages/PrivacyPolicyPage.jsx';
+import TermsOfServicePage from '../pages/TermsOfServicePage.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 
 export default function App() {
@@ -27,13 +30,17 @@ export default function App() {
       <AuthProvider>
         <ErrorBoundary>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/api-docs" element={<ApiDocsPage />} />
-            <Route path="/" element={<LandingPage />} />
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/api-docs" element={<ApiDocsPage />} />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
+              <Route path="/terms" element={<TermsOfServicePage />} />
+            </Route>
             <Route element={<RequireAuth />}>
               <Route element={<Layout />}>
-                <Route index element={<DashboardPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/incidents" element={<IncidentsPage />} />
                 <Route path="/incidents/new" element={<IncidentCreatePage />} />
                 <Route path="/incidents/:incidentId" element={<IncidentDetailPage />} />
