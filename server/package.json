@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
+    "seed:admin": "node scripts/seed-admin.js",
     "seed": "node scripts/seed.js"
   },
   "dependencies": {
