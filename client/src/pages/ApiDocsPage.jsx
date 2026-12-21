@@ -21,8 +21,7 @@ export default function ApiDocsPage() {
         window.SwaggerUIBundle({
           url: '/openapi.json',
           dom_id: '#swagger-ui-container',
-          presets: [window.SwaggerUIBundle.presets.apis, window.SwaggerUIBundle.SwaggerUIStandalonePreset],
-          layout: 'StandaloneLayout',
+          presets: [window.SwaggerUIBundle.presets.apis],
           deepLinking: true,
           tryItOutEnabled: true,
         });

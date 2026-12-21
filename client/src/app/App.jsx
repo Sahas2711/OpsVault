@@ -18,6 +18,7 @@ import RunbookFormPage from '../features/runbooks/RunbookFormPage.jsx';
 import AnalyticsPage from '../features/analytics/AnalyticsPage.jsx';
 import UsersPage from '../features/users/UsersPage.jsx';
 import ApiDocsPage from '../pages/ApiDocsPage.jsx';
+import LandingPage from '../pages/LandingPage.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 
 export default function App() {
@@ -28,6 +29,8 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/api-docs" element={<ApiDocsPage />} />
+            <Route path="/" element={<LandingPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<Layout />}>
                 <Route index element={<DashboardPage />} />
@@ -51,7 +54,6 @@ export default function App() {
                     </RequireRole>
                   }
                 />
-                <Route path="/api-docs" element={<ApiDocsPage />} />
                 <Route path="/404" element={<NotFoundPage />} />
                 <Route path="*" element={<Navigate to="/404" replace />} />
               </Route>
