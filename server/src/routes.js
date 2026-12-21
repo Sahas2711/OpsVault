@@ -26,6 +26,12 @@ import { createRunbookRouter } from './modules/runbooks/runbook.routes.js';
 import { createSimilarityService } from './modules/intelligence/similarity.service.js';
 import { createIntelligenceController } from './modules/intelligence/intelligence.controller.js';
 import { createIntelligenceRouter } from './modules/intelligence/intelligence.routes.js';
+import { createAnalyticsService } from './modules/analytics/analytics.service.js';
+import { createAnalyticsController } from './modules/analytics/analytics.controller.js';
+import { createAnalyticsRouter } from './modules/analytics/analytics.routes.js';
+import { createReviewService } from './modules/reviews/review.service.js';
+import { createReviewController } from './modules/reviews/review.controller.js';
+import { createReviewRouter } from './modules/reviews/review.routes.js';
 
 /**
  * Compose the versioned API router from domain modules.
@@ -49,6 +55,8 @@ export function createApiRouter(deps) {
   const investigationService = createInvestigationService({ userLookup });
   const runbookService = createRunbookService({ serviceLookup, incidentQuery });
   const similarityService = createSimilarityService({ incidentQuery, runbookQuery });
+  const analyticsService = createAnalyticsService({ incidentQuery, serviceLookup });
+  const reviewService = createReviewService({ incidentQuery, userLookup });
 
   router.use(
     '/auth',
@@ -100,6 +108,23 @@ export function createApiRouter(deps) {
     createIntelligenceRouter({
       controller: createIntelligenceController({ similarityService }),
       authenticate,
+    }),
+  );
+
+  router.use(
+    '/analytics',
+    createAnalyticsRouter({
+      controller: createAnalyticsController({ analyticsService }),
+      authenticate,
+    }),
+  );
+
+  router.use(
+    '/',
+    createReviewRouter({
+      controller: createReviewController({ reviewService }),
+      authenticate,
+      authorize,
     }),
   );
 

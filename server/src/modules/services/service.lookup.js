@@ -10,6 +10,10 @@ export function createServiceLookup() {
       return Boolean(found);
     },
 
+    async listAll() {
+      return Service.find({}).select('name').lean();
+    },
+
     async findById(serviceId) {
       return Service.findById(serviceId).select('name environment').lean();
     },
