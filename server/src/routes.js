@@ -23,6 +23,9 @@ import { createRunbookQueryService } from './modules/runbooks/runbook.query.js';
 import { createRunbookService } from './modules/runbooks/runbook.service.js';
 import { createRunbookController } from './modules/runbooks/runbook.controller.js';
 import { createRunbookRouter } from './modules/runbooks/runbook.routes.js';
+import { createSimilarityService } from './modules/intelligence/similarity.service.js';
+import { createIntelligenceController } from './modules/intelligence/intelligence.controller.js';
+import { createIntelligenceRouter } from './modules/intelligence/intelligence.routes.js';
 
 /**
  * Compose the versioned API router from domain modules.
@@ -45,6 +48,7 @@ export function createApiRouter(deps) {
   const incidentService = createIncidentService({ serviceLookup, userLookup, runbookQuery });
   const investigationService = createInvestigationService({ userLookup });
   const runbookService = createRunbookService({ serviceLookup, incidentQuery });
+  const similarityService = createSimilarityService({ incidentQuery, runbookQuery });
 
   router.use(
     '/auth',
@@ -88,6 +92,14 @@ export function createApiRouter(deps) {
       controller: createInvestigationController({ investigationService }),
       authenticate,
       authorize,
+    }),
+  );
+
+  router.use(
+    '/incidents',
+    createIntelligenceRouter({
+      controller: createIntelligenceController({ similarityService }),
+      authenticate,
     }),
   );
 
