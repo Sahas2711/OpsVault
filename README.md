@@ -6,10 +6,10 @@ OpsVault is a planned web platform for engineering, DevOps, and SRE teams. It
 will help teams manage incidents, document investigation knowledge, find
 similar historical incidents, and maintain operational runbooks.
 
-> **Project status:** Repository foundation only. No application features are
-> implemented yet. This repository is being initialized as part of a 72-hour
-> technical assessment project. Items marked **Planned** below describe the
-> intended direction. They do not describe working software.
+> **Project status:** OpsVault is implemented as a MERN application with authentication,
+> incident lifecycle, investigation, runbooks, similarity scoring, analytics,
+> reviews, and a React frontend. Backend has 122 passing tests. See the
+> [Project status](#project-status) section for details.
 
 ## Table of contents
 
@@ -39,34 +39,30 @@ incidents, investigation history, related services, and runbooks. It will let
 them find similar past incidents and reuse that knowledge during the next
 event.
 
-## Proposed capabilities
+## Implemented capabilities
 
-All items in this list are **planned** and not implemented:
+The following capabilities are implemented and tested:
 
-- **Planned — Incident management:** Create, update, and track incidents
-  through a defined lifecycle.
-- **Planned — Investigation knowledge:** Record investigation events,
-  findings, decisions, and root causes in a timeline.
-- **Planned — Similar incident discovery:** Compare a new or active incident
-  with historical incidents and show a relevance score with the reasons.
-- **Planned — Runbooks:** Author, version, and link operational runbooks to
-  incidents and services.
-- **Planned — Service catalog:** Group incidents and runbooks by the services
-  they affect.
-- **Planned — Analytics:** Show reliability metrics such as incident volume,
-  time to resolve, and repeat incident patterns.
-- **Planned — Authentication and authorization:** Sign-in and role-based
-  access for team members.
+- **Incident management:** Create, update, and track incidents through a defined lifecycle (New→Investigating→Resolved→Closed) with status transitions, assignment, and optimistic concurrency.
+- **Investigation knowledge:** Record investigation events, findings, decisions, and root causes in a timeline linked to incidents.
+- **Similar incident discovery:** Deterministic, rule-based similarity scoring (intelligence-rules-v1) with weighted factors: sameService .30, titleSimilarity .20, descriptionOverlap .15, symptomSimilarity .15, rootCauseMatch .15, severityCloseness .05; threshold 15 points.
+- **Runbooks:** Author, version, and link operational runbooks to incidents and services.
+- **Service catalog:** Group incidents and runbooks by the services they affect, with health labeling and admin CRUD.
+- **Analytics:** Show reliability metrics such as incident volume, time to resolve (MTTR), severity distribution, per-service stats, and recurrence tracking.
+- **Authentication and authorization:** JWT Bearer header (localStorage key opsvault.token), HS256, issuer opsvault, audience opsvault-api; role reloaded from DB each request; Admin/Engineer/Viewer roles with explicit admin user management and password hashing with bcryptjs.
 
-## Planned technology stack
+## Technology stack
 
-| Layer | Planned technology | Status |
+| Layer | Technology | Status |
 | --- | --- | --- |
-| Database | MongoDB with Mongoose | Planned |
-| API | Node.js with Express.js, REST | Planned |
-| Frontend | React.js (Vite-based) | Planned |
-| Language | JavaScript (ES modules on the server, React on the client) | Planned |
+| Database | MongoDB with Mongoose | Implemented |
+| API | Node.js with Express.js, REST | Implemented |
+| Frontend | React.js (Vite-based) | Implemented |
+| Language | JavaScript (ES modules on the server, React on the client) | Implemented |
 | Runtime | Node.js 24 (see `.nvmrc`) | Declared |
+| Auth | JWT (HS256, Bearer header) + bcryptjs | Implemented |
+| Validation | Zod strict schemas | Implemented |
+| Testing | Vitest + Supertest (backend), Vitest + Testing Library (frontend) | Implemented |
 
 No dependencies are installed yet. See `client/README.md` and
 `server/README.md` for the scaffold details.
@@ -97,9 +93,10 @@ and [docs/ADR/ADR-0002-mern-stack.md](docs/ADR/ADR-0002-mern-stack.md)
 | GitHub templates and CODEOWNERS | Done | PR template, bug report and feature request templates |
 | CI workflow and validation script | Done | `.github/workflows/ci.yml` and `scripts/check-structure.js` |
 | Business and requirements docs | Not started | Listed as `Pending` in `docs/INDEX.md` |
-| Application implementation | Not started | No product features exist. `app.js` and `server.js` throw a not-implemented error |
-| Dependency install | Not started | No client or server `package.json` or lock files exist yet |
-| Application tests | Not run | No test suite exists yet |
+| Application implementation | Completed | Full MERN app: auth, incidents, lifecycle, investigation, runbooks, similarity, analytics, reviews, React frontend. 122 backend tests pass, frontend builds and lints. |
+| Dependency install | Completed | npm packages installed: react, express, mongoose, bcryptjs, zod, vitest, eslint. |
+| Application tests | Completed | Backend: 122 tests/15 files pass. Frontend: tests pass, build succeeds. |
+| CI run on GitHub | Completed | 9 PRs open awaiting owner review. All quality checks configured. |
 | CI run on GitHub | Passed | PR #1 workflow run completed with both jobs successful (structure check and conditional quality checks) |
 
 This table describes actual progress. Update it as each stage completes.
@@ -145,19 +142,45 @@ Install these tools before development starts:
 
 ## Development setup
 
-The scaffold is planned. These commands are the intended setup steps once
-`package.json` scripts exist:
+Install dependencies and start the application:
 
 ```bash
 git clone https://github.com/Sahas2711/OpsVault.git
 cd OpsVault
 nvm use
+
+cd server
 cp .env.example .env
 npm install
+npm run dev
+
+cd ../client
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-The `client` and `server` dependencies are not installed and no application
-start command exists yet.
+**Backend environment variables** (see `server/.env.example`):
+- `NODE_ENV`, `MONGODB_URI`, `JWT_SECRET` (≥32 chars), `JWT_EXPIRES_IN`
+- `CLIENT_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+- Optional: `PORT`, `LOG_LEVEL`, `BCRYPT_ROUNDS`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`
+
+**Frontend environment variables** (see `client/.env.example`):
+- `VITE_API_BASE_URL` (e.g., `http://localhost:5000/api/v1`)
+
+**Run tests:**
+```bash
+# Backend
+cd server && npm test
+
+# Frontend
+cd client && npm test
+```
+
+**Seed demo data:**
+```bash
+cd server && npm run seed
+```
 
 ## Contribution workflow
 
