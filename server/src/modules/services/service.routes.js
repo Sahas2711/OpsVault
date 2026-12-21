@@ -5,6 +5,7 @@ import { validate } from '../../middleware/validate.js';
 import {
   createServiceSchema,
   listServicesQuerySchema,
+  serviceDetailQuerySchema,
   serviceHealthSchema,
   serviceIdParamsSchema,
   updateServiceSchema,
@@ -39,7 +40,7 @@ export function createServiceRouter({ controller, authenticate, authorize }) {
   router.get(
     '/:serviceId',
     authenticate,
-    validate({ params: serviceIdParamsSchema }),
+    validate({ params: serviceIdParamsSchema, query: serviceDetailQuerySchema }),
     asyncHandler(controller.get),
   );
 

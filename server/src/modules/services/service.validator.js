@@ -66,3 +66,10 @@ export const listServicesQuerySchema = z
   .strict();
 
 export const serviceIdParamsSchema = paramsWithId('serviceId');
+
+export const serviceDetailQuerySchema = z
+  .object({
+    page: z.string().optional(),
+    limit: z.string().optional(),
+  })
+  .strict();

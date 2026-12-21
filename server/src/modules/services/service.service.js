@@ -1,7 +1,6 @@
 import { badRequest, duplicate, notFound } from '../../shared/errors.js';
 import { buildPageMeta, parsePagination, parseSort } from '../../shared/pagination.js';
 import { literalContains } from '../../shared/search.js';
-import { User } from '../users/user.model.js';
 import { Service, normalizeServiceName } from './service.model.js';
 import { toServiceDto } from './service.dto.js';
 
@@ -12,7 +11,10 @@ function assertHealthPair(input, { requireBoth = false } = {}) {
   const hasSource = input.healthSource !== undefined;
   if (requireBoth && (!hasStatus || !hasSource)) {
     throw badRequest([
-      { field: hasStatus ? 'healthSource' : 'healthStatus', message: 'healthStatus and healthSource must be supplied together' },
+      {
+        field: hasStatus ? 'healthSource' : 'healthStatus',
+        message: 'healthStatus and healthSource must be supplied together',
+      },
     ]);
   }
   if (hasStatus !== hasSource) {
@@ -25,10 +27,9 @@ function assertHealthPair(input, { requireBoth = false } = {}) {
   }
 }
 
-export function createServiceService() {
+export function createServiceService({ userLookup, incidentQuery }) {
   async function assertOwnerExists(ownerUserId) {
-    const owner = await User.findById(ownerUserId).select('_id').lean();
-    if (!owner) {
+    if (!(await userLookup.exists(ownerUserId))) {
       throw badRequest([{ field: 'ownerUserId', message: 'Owner does not exist' }]);
     }
   }
@@ -89,14 +90,19 @@ export function createServiceService() {
       };
     },
 
-    async getService({ serviceId }) {
+    async getService({ serviceId, query = {} }) {
       const service = await Service.findById(serviceId)
         .populate('ownerUserId', 'name role')
         .lean();
       if (!service) {
         throw notFound('Service not found');
       }
-      return toServiceDto(service);
+      const related = await incidentQuery.listByService({ serviceId, query });
+      return {
+        service: toServiceDto(service),
+        incidents: related.items,
+        meta: related.meta,
+      };
     },
 
     async updateService({ serviceId, input }) {
@@ -156,4 +162,3 @@ export function createServiceService() {
     },
   };
 }
-
