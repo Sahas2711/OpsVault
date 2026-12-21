@@ -1,0 +1,498 @@
+openapi: 3.0.3
+info:
+  title: OpsVault API
+  version: 1.0.0
+  description: Versioned REST API for the single-organisation OpsVault modular monolith. API contract is a draft; role policy for service writes and open enumerations remain subject to OI decisions.
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host:
+        default: localhost:5000
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      security: []
+      summary: Register a Viewer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/UserResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { description: Email already registered }
+  /auth/login:
+    post:
+      security: []
+      summary: Authenticate and issue access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200': { description: Authenticated; returns token and safe user }
+        '401': { description: Invalid credentials }
+  /auth/me:
+    get:
+      summary: Current user profile
+      responses:
+        '200': { description: Safe profile }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users:
+    get:
+      summary: List users
+      description: Admin only; paginated.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { description: User page }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{userId}/role:
+    patch:
+      summary: Change a user's role
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [Admin, Engineer, Viewer] }
+      responses:
+        '200': { description: Role updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /services:
+    get:
+      summary: List services
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: environment
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Service page }
+    post:
+      summary: Create service
+      description: Write role is unresolved by OI-12; Admin-only is the conservative proposed default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceWrite' }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Duplicate service name }
+  /services/{serviceId}:
+    get:
+      summary: Get service and related incident page
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+      responses:
+        '200': { description: Service details }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Update service
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceWrite' }
+      responses:
+        '200': { description: Updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /incidents:
+    get:
+      summary: Search and list incidents
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: status, in: query, schema: { type: string, enum: [Open, Investigating, Mitigated, Resolved, Closed] } }
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: serviceId, in: query, schema: { type: string } }
+        - { name: assigneeId, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Paginated incident list }
+    post:
+      summary: Create incident
+      description: Engineer or Admin. Server forces status Open, version 1, createdBy and timestamps.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IncidentCreate' }
+      responses:
+        '201': { description: Incident created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /incidents/{incidentId}:
+    get:
+      summary: Get incident detail
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      responses:
+        '200': { description: Incident with investigation, runbooks and event page }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Edit incident fields using optimistic concurrency
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion]
+              properties:
+                expectedVersion: { type: integer, minimum: 1 }
+                title: { type: string, minLength: 5, maxLength: 160 }
+                description: { type: string, maxLength: 10000 }
+                severity: { type: string }
+                assigneeId: { type: string, nullable: true }
+      responses:
+        '200': { description: Updated incident }
+        '409': { description: Stale version }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /incidents/{incidentId}/transitions:
+    post:
+      summary: Apply lifecycle transition
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toStatus, expectedVersion]
+              properties:
+                toStatus: { type: string, enum: [Open, Investigating, Mitigated, Resolved, Closed] }
+                expectedVersion: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: Transition applied }
+        '409': { description: Invalid transition or stale version }
+        '422': { description: Resolution gate failed }
+  /incidents/{incidentId}/timeline:
+    post:
+      summary: Append investigation timeline note
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '201': { description: Timeline entry appended }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /incidents/{incidentId}/investigation:
+    patch:
+      summary: Update symptoms and impact
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                symptoms:
+                  type: array
+                  items: { type: string, minLength: 1, maxLength: 2000 }
+                  maxItems: 30
+                impact: { type: string, maxLength: 5000 }
+      responses:
+        '200': { description: Investigation fields updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Stale incident version }
+  /incidents/{incidentId}/suspected-causes:
+    post:
+      summary: Append a suspected root cause
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description]
+              properties:
+                description: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '201': { description: Suspected cause appended }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /incidents/{incidentId}/confirmed-cause:
+    put:
+      summary: Set the single confirmed root cause
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, category, resolutionSummary]
+              properties:
+                description: { type: string, minLength: 1, maxLength: 2000 }
+                category: { type: string, description: Controlled list pending OI-06 approval }
+                resolutionSummary: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '200': { description: Confirmed cause saved }
+        '409': { description: A confirmed cause already exists or version is stale }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /incidents/{incidentId}/actions:
+    post:
+      summary: Add corrective or preventive action
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, type]
+              properties:
+                description: { type: string, minLength: 1, maxLength: 2000 }
+                type: { type: string, enum: [Corrective, Preventive] }
+                ownerId: { type: string, nullable: true }
+      responses:
+        '201': { description: Action item added }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /incidents/{incidentId}/actions/{actionId}:
+    patch:
+      summary: Update action completion status
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+        - name: actionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Open, InProgress, Done] }
+      responses:
+        '200': { description: Action updated }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /services/{serviceId}/health:
+    patch:
+      summary: Set manually entered or simulated service health
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [healthStatus, healthSource]
+              properties:
+                healthStatus: { type: string, enum: [Healthy, Degraded, Down, Unknown] }
+                healthSource: { type: string, enum: [Manual, Simulated] }
+      responses:
+        '200': { description: Health status updated and labelled }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /incidents/{incidentId}/similar:
+    get:
+      summary: Find similar incidents with explainable scoring
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 5 } }
+      responses:
+        '200': { description: Ranked matches and factor breakdown; empty matches allowed }
+  /incidents/{incidentId}/events:
+    get:
+      summary: Read immutable incident history
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { description: Event page }
+  /runbooks:
+    get:
+      summary: Search runbooks
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: serviceId, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Runbook page }
+    post:
+      summary: Create runbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RunbookWrite' }
+      responses:
+        '201': { description: Created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /runbooks/{runbookId}:
+    get:
+      summary: Get runbook
+      parameters:
+        - $ref: '#/components/parameters/RunbookId'
+      responses:
+        '200': { description: Runbook details }
+    patch:
+      summary: Update runbook
+      parameters:
+        - $ref: '#/components/parameters/RunbookId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RunbookWrite' }
+      responses:
+        '200': { description: Updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /analytics/summary:
+    get:
+      summary: Reliability summary (stretch)
+      responses:
+        '200': { description: Counts, distributions, MTTR and service metrics }
+  /incidents/{incidentId}/review:
+    get:
+      summary: Read post-incident review (stretch)
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      responses:
+        '200': { description: Review or explicit not-created state }
+    post:
+      summary: Create post-incident review (stretch)
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewWrite' }
+      responses:
+        '201': { description: Created }
+        '409': { description: Review already exists }
+        '422': { description: Incident not eligible }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string } }
+    ServiceId: { name: serviceId, in: path, required: true, schema: { type: string } }
+    IncidentId: { name: incidentId, in: path, required: true, schema: { type: string } }
+    RunbookId: { name: runbookId, in: path, required: true, schema: { type: string } }
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    UserResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+                email: { type: string }
+                role: { type: string, enum: [Admin, Engineer, Viewer] }
+    ServiceWrite:
+      type: object
+      required: [name, environment, ownerUserId, criticality]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        environment: { type: string, enum: [Development, Staging, Production] }
+        ownerUserId: { type: string }
+        criticality: { type: string, enum: [Critical, High, Medium, Low] }
+        healthStatus: { type: string, enum: [Healthy, Degraded, Down, Unknown] }
+        healthSource: { type: string, enum: [Manual, Simulated] }
+    IncidentCreate:
+      type: object
+      required: [title, description, severity, serviceId]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 5, maxLength: 160 }
+        description: { type: string, minLength: 1, maxLength: 10000 }
+        severity: { type: string, enum: [SEV1, SEV2, SEV3, SEV4] }
+        serviceId: { type: string }
+        assigneeId: { type: string, nullable: true }
+    RunbookWrite:
+      type: object
+      required: [title, category, instructions]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 3, maxLength: 160 }
+        category: { type: string }
+        instructions: { type: string, minLength: 1, maxLength: 20000 }
+        serviceIds: { type: array, items: { type: string }, uniqueItems: true }
+        incidentIds: { type: array, items: { type: string }, uniqueItems: true }
+    ReviewWrite:
+      type: object
+      required: [summary, rootCause, impactAssessment, resolutionDetails, lessonsLearned]
+      additionalProperties: false
+      properties:
+        summary: { type: string, minLength: 1, maxLength: 10000 }
+        rootCause: { type: string, minLength: 1, maxLength: 5000 }
+        impactAssessment: { type: string, minLength: 1, maxLength: 5000 }
+        resolutionDetails: { type: string, minLength: 1, maxLength: 5000 }
+        lessonsLearned: { type: string, minLength: 1, maxLength: 5000 }
+  responses:
+    BadRequest:
+      description: Validation error
+    Unauthorized:
+      description: Missing or invalid authentication
+    Forbidden:
+      description: Authenticated but not authorized
+    NotFound:
+      description: Resource not found

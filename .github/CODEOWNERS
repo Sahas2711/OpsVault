@@ -1,0 +1,10 @@
+# Owners are asked to review changes to matching paths.
+# Syntax: <path pattern> <owner> [<owner> ...]
+
+* @Sahas2711
+
+/.github/ @Sahas2711
+/client/ @Sahas2711
+/server/ @Sahas2711
+/docs/ @Sahas2711
+/scripts/ @Sahas2711

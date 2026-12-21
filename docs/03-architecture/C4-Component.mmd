@@ -1,0 +1,15 @@
+flowchart TB
+    routes["Express route modules"]
+    authmw["Authentication middleware"]
+    rbacc["Role / permission middleware"]
+    validate["Request validators"]
+    controllers["Controllers"]
+    services["Domain service layer"]
+    models["Mongoose models"]
+    errors["Central error handler"]
+    routes --> authmw --> rbacc --> validate --> controllers --> services --> models
+    routes -. unhandled errors .-> errors
+    authmw -. errors .-> errors
+    validate -. errors .-> errors
+    controllers -. errors .-> errors
+    services -. errors .-> errors

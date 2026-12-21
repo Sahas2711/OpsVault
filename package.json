@@ -1,0 +1,20 @@
+{
+  "name": "opsvault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Incident Intelligence & Engineering Knowledge Platform",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:structure": "node scripts/check-structure.js",
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "lint": "npm --prefix server run lint --if-present && npm --prefix client run lint --if-present",
+    "test": "npm --prefix server run test --if-present && npm --prefix client run test --if-present",
+    "build": "npm --prefix client run build --if-present"
+  }
+}

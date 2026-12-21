@@ -1,0 +1,11 @@
+flowchart TB
+    engineer["Engineer / Admin"]
+    viewer["Viewer"]
+    ops["OpsVault<br/>Incident intelligence and engineering knowledge"]
+    mongo[("MongoDB Atlas")]
+    browser["Web browser"]
+    engineer --> browser
+    viewer --> browser
+    browser -->|"HTTPS REST API"| ops
+    ops -->|"Mongoose / MongoDB driver"| mongo
+    reviewers["Assessment reviewer"] -->|"Uses public deployment and repository"| ops
